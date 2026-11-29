@@ -10,9 +10,11 @@
 > ten-millionth; the orthochromatic stock's weights read back out of the picture to four
 > places; and Run Out ends in blank cells with a frame line of the published height,
 > crawling up a pull-down at a time. Ten negative controls and a one-character mutant prove
-> the checks can fail. It has **never been loaded into Resolume on macOS**; on Windows it
-> loads and renders in Resolume Arena and passed the fleet's Arena checks. The full rundown
-> is under [Status](#status).
+> the checks can fail. In Resolume on macOS it's only been driven through Arena's REST API:
+> v0.1.1 loads in Arena 7.29, and its six presets are listed, recalled exactly and drawn
+> there as stills on a test picture, never watched moving. On Windows v0.1.0 loads and
+> renders in Resolume Arena and passed the fleet's Arena checks; v0.1.1 on Windows:
+> WINDOWS_PENDING. The full rundown is under [Status](#status).
 
 A hand-cranked camera and projector, for your clip. Sepia or black and white, a frame rate
 that won't sit still, the usual wear and tear on the print, and a button that runs the reel
@@ -166,17 +168,83 @@ nothing there.
 The output is opaque at Mix 1: the projection paints the whole frame, and a transparent
 part of the clip prints as black film.
 
+## Presets in Resolume's preset menu
+
+From v0.1.1, Resolume's own preset menu (the dropdown at the top of the effect's panel) has
+six presets for SW Handleman. Handleman has no Preset control, so all six are Arena-only.
+Five of them are the [user guide](docs/USER-GUIDE.md)'s recipes:
+
+- **Steady Restoration**: the guide's restoration recipe. A clean black-and-white print at
+  twenty frames a second (Crank Rate 0.75) on a steady projector (Projector Hand 0): no
+  weave, scratches or hair, a little grain and dust, a light vignette. The cameraman stays
+  at 0.3, because he's in the negative, so the picture still breathes a little.
+- **Nickelodeon**: a worn print on a projector that's had a hard week. Fourteen frames a
+  second, both hands at 0.8, a hard print (gamma 1.8), heavy grain, weave, scratches, dust
+  and hair, a deep vignette, Amber Tint. It flickers hard: on a flat grey the light steps by
+  up to 42% from one display frame to the next, twice the defaults' 21%. Read
+  *Photosensitivity* in the guide first.
+- **Blue Night**: a night scene tinted blue. Orthochromatic stock, Blue Tint, Contrast 0.6
+  and Vignette 0.6, the rest at the defaults.
+- **Lamplit Amber**: the same with Amber Tint, the tint silent films used for lamplit
+  interiors.
+- **Flicker-Free 60 Hz**: the defaults with Crank Rate 0.75 and both hands at 0. Three
+  blades at twenty frames a second cut the light sixty times a second, which a 60 Hz output
+  can't tell from steady light: on a flat grey with the wear off, the light doesn't move at
+  all. It's for a 60 Hz output only (at 50 Hz the shutter beats again), both hands still
+  means the motion and the frame rate are steady too, and the grain and wear stay at the
+  defaults, so they still change at every pull-down.
+- **Red-blind Black and White**: orthochromatic stock in black and white, the rest at the
+  defaults. Red lips and warm skin print dark and a blue sky prints pale.
+
+`presets/arena.json` has the exact values; a control a preset doesn't name goes to its
+default. The guide's nickelodeon recipe also sets Framing to 0.45; the preset doesn't,
+because Framing is a position on the clip.
+
+There's nothing to install: the first time Arena or Avenue loads Handleman, it writes them
+into `Documents/Resolume Arena/Presets/Video Effects/SW Handleman/` (Avenue's own folders in
+Avenue) before Resolume reads that folder. Loaded anywhere but Resolume, it writes nothing.
+No preset touches Framing, Run Out Time or Tail (that's how you end the set), Mix or Arena's
+Opacity, and Run Out, a button, is never stored. Handleman only replaces a preset it wrote
+and you haven't changed: edit one and yours stays, delete one and it stays gone. Delete the
+`SW Handleman` folder to get them all back, or set `STOATWORKS_ARENA_PRESETS=off` to stop it
+writing anything.
+
 ## Status
 
-**v0.1.0, 16 October 2026: measured offline on macOS, and gated in Resolume Arena on Windows.**
+**v0.1.1: measured offline on macOS, its presets checked in Resolume Arena on macOS, and
+v0.1.0 gated in Resolume Arena on Windows.** v0.1.0 came out on 16 October 2026. v0.1.1
+adds the presets above, and:
+
+- **No smear a moment after you add the effect.** For its first few frames the plugin runs
+  on its own clock while it works out whether the host counts in seconds or milliseconds.
+  On Resolume's millisecond clock, the frame where it switched clocks stepped across both,
+  and about a quarter of a second of film (four frames at sixteen a second) went through the
+  gate in one display frame. The switch now moves both cranks by exactly the host's frame.
+- **Preview, output and thumbnails show the same picture.** Resolume draws the same moment
+  more than once, for each of those, and a repeat draw no longer turns either crank or moves
+  the film. Drawn three times a moment on Resolume's clock, 48 of 48 frames used to come out
+  different from the same run drawn once; now none do.
+- **It gives Resolume's drawing state back as it found it**, so it no longer disturbs
+  Resolume's drawing or other effects', and state the host leaves behind can no longer break
+  or tint its picture. Before, a host that left a pixel-upload buffer bound made it draw
+  nothing at all.
+- **Adding it no longer starts a shell process.** The first instance used to take about
+  5 ms; it now takes microseconds. And the log is written even when your home folder's name
+  has an apostrophe in it.
+
+**macOS, v0.1.1 in Resolume Arena 7.29**: Resolume has only driven it through its REST API.
+It loads, and every one of the six presets is listed under SW Handleman and recalls exactly
+the values `presets/arena.json` asks for, read back through the API. Each was drawn there as
+a still on a test picture; none was watched moving, so the hands, the flicker, Run Out and
+the fixes above are proven by the harness, not in Resolume.
 
 ### Measured offline, on macOS
 
 `tools/verify.sh` passes on this machine (M4 Max, macOS 26.4) against a fresh universal
-Release build, with every check at 320×180 and 1280×720 and again on Apple's software
-renderer. Most of the checks feed the plugin a picture whose top strip says, in black and
-white blocks, which display frame it was, so the screen says when the camera exposed what's
-on it.
+Release build, with every check at 320×180 and 1280×720 and all but one (Resolume's clock,
+below) again on Apple's software renderer. Most of the checks feed the plugin a picture whose
+top strip says, in black and white blocks, which display frame it was, so the screen says
+when the camera exposed what's on it.
 
 - **The hands.** With both still, 598 of 598 display frames show the picture a steady clock
   predicts. The projector's hand alone (40%): every picture is the steady camera's, in
@@ -202,26 +270,49 @@ on it.
   pull-down; Framed's line goes and stays gone; Off the End is the bare lamp; a second
   press has the picture back and framed within 161 display frames.
 - **Resize.** The loop of film survives a resize to 1.5× and back, frame for frame.
+- **Resolume's clock**, from v0.1.1. Time sent as Resolume sends it (milliseconds, the unit
+  left to the plugin's vote, every moment drawn three times) or in seconds: the vote settles
+  within five frames, and both cranks (and, in milliseconds, the picture) are the ones a
+  declared clock gives, on every frame, the switch included (v0.1.0's switch was up to 4.01
+  frames out). Every repeat draw is its frame's first, byte for byte. The hands, flicker,
+  hold and Run Out checks pass again with every frame drawn three times, and footage through
+  `--pipe` on Resolume's clock, drawn three times a frame, is the run drawn once, byte for
+  byte.
+- **The host's drawing state**, from v0.1.1. Handed a state that is none of the defaults
+  (blending, depth test, culling and a scissor on, a colour mask, its own program, buffers
+  and textures on eight units, a pixel-upload buffer bound, odd pixel-store values), it gives
+  every piece back unchanged from setting up, 40 frames that grow the loop of film and resize
+  it, and tearing down; every frame draws, and the picture is a clean context's, byte for
+  byte. v0.1.0 drew nothing there.
+- **Creating it**, from v0.1.1. The first instance in a process takes microseconds (32 µs
+  in the last run, against a 1 ms bound; v0.1.0 took 4.9 ms) and opens no log; setting up
+  its graphics opens it, through a folder name with quotes in it.
 - **Negative controls**, one per check, each a deliberate fault in the plugin's model, all
   fail; so does a one-character mutant of the shipped shader. **No dead controls**: all 19
   change the picture.
 - **The bundle** is universal, and [oxbow](https://github.com/stoatworks-labs/oxbow), a
   real FFGL host, sees `SW Handleman`, `HM01`, an effect, and renders 120 frames through it.
+- **The presets**, from v0.1.1: the preset files compiled into the plugin are what
+  `presets/arena.json` says.
 
 Render cost, `hmtest --bench` (the defaults, best of three, `glFinish` both sides, a
-shared GPU):
+shared GPU), v0.1.1:
 
 | | ms/frame | % of a 60 fps frame | state held |
 | --- | --- | --- | --- |
-| 1280×720 | 0.050 | 0.3% | 21 MB |
-| 1920×1080 | 0.066 | 0.4% | 47 MB |
-| 3840×2160 | 0.175 | 1.0% | 190 MB |
+| 1280×720 | 0.120 | 0.7% | 21 MB |
+| 1920×1080 | 0.158 | 0.9% | 47 MB |
+| 3840×2160 | 0.850 | 5.1% | 190 MB |
 
-The state is the loop of film: a stack of 8-bit pictures at the input's size, as deep as
-the hands have needed. That's six at the defaults and twelve with both hands at full, so
-up to about 400 MB at 4K.
+The GPU is shared with other work, so these move from run to run: the last run of the same
+build read 0.074, 0.071 and 0.178 ms (v0.1.0's table read 0.050, 0.066 and 0.175). The state
+is the loop of film: a stack of 8-bit pictures at the input's size, as deep as the hands
+have needed. That's six at the defaults and twelve with both hands at full (380 MB at 4K,
+measured at twenty-four frames a second). It never holds more than 32, about 1 GB at 4K.
 
-### In Resolume Arena, on Windows
+### In Resolume Arena, on Windows (v0.1.0)
+
+v0.1.1 on Windows: WINDOWS_PENDING.
 
 In **Resolume Arena 7.27.1 on Windows** (win-lab: Mesa llvmpipe, software rendering, no GPU,
 no sound device) the x64 build loads, registers as `SW Handleman` (`HM01`, an effect) and
@@ -247,10 +338,14 @@ plugin-bench's `arena/expect/handleman.json`.
 
 ### Not established
 
-On macOS it's **never been loaded into Resolume**: everything above the Windows section was
-compiled, rendered and measured offline against the plugin's own class in a headless CGL
-context, plus an `oxbow` load. Nobody has looked at its panel in Resolume on a Mac, or run
-it on a GPU inside Resolume.
+**In Resolume on macOS it's only been driven through Arena's REST API** (above): it loads,
+and its presets list, recall and draw as stills. Everything else above the Windows section
+was compiled, rendered and measured offline against the plugin's own class in a headless CGL
+context, plus an `oxbow` load. Nobody has looked at its panel in Resolume on a Mac, or
+watched the hands, the flicker or a run-out there. One thing found and not fixed: Run Out is
+seen when the plugin draws, so a press and its release that both arrive between two draws
+(a 1 then a 0 sent quickly over OSC or the REST API, say) would probably be missed. That
+hasn't been shown.
 
 The published figures are the eight frames a turn and the film's apertures and pitch. The
 rest (how the hands wander, the jerk, the slip, the fog, the grain, the tones' colours) are
@@ -260,7 +355,7 @@ Resolume's bundled demo clips. A 16-bit composition is quantised to 8 bits in th
 AGENTS.md lists every approximation and open question.
 
 There's a [user guide](docs/USER-GUIDE.md) and a [browser demo](#browser-demo). No OpenFX port
-or presets yet.
+yet, and no Preset control: the six presets are only in Resolume's own menu.
 
 ## Browser demo
 
@@ -309,10 +404,17 @@ Windows needs Visual Studio 2022 and vcpkg (for GLEW); see `.github/workflows/ci
 tools/verify.sh
 ```
 
-That's the lot: a fresh universal build, every check at two rasters and on the software
-renderer, the negative controls, the sweep for dead controls, the stocks' weights, the
-bundle's architecture and plist, an ad-hoc signature, a host's view of it through `oxbow`,
-the pipe's frame format and the render cost. `CLAUDE.md` lists the checks one by one.
+That's the lot: a fresh universal build, every check at two rasters and nearly all on the
+software renderer, Resolume's clock and its repeated draws, the host's drawing state, the
+cost of creating an instance, the negative controls, the sweep for dead controls, the stocks'
+weights, the bundle's architecture and plist, an ad-hoc signature, a host's view of it
+through `oxbow`, the pipe's frame format, the render cost and the presets. `CLAUDE.md` lists
+the checks one by one.
+
+The presets in Resolume's menu are written by hand in `presets/arena.json`.
+`arena_presets.py build .`, from the fleet's preset kit
+(stoatworks-backend/resolume-presets), turns that into the XML under `presets/arena/`, which
+is committed and compiled into the plugin, and `tools/verify.sh` checks it is current.
 
 Run your own footage through it, with a run-out two seconds in:
 

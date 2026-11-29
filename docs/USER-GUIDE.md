@@ -19,9 +19,11 @@ the roll to blank cells with the frame line crawling up the screen.
 harness, rather than captured from Resolume: the defaults with Hair turned up, which is
 orthochromatic stock, sepia toned and cranked at sixteen frames a second.*
 
-> **Before you rely on this:** it's at **v0.1.0**, the first release, and very early days. On
-> macOS it has **never been loaded into Resolume**. In Resolume Arena 7.27.1 on Windows
-> (software rendering, no GPU, no sound) it loads, registers and renders, with every control as declared, and passed all 9 of the fleet's Arena checks three times, the last on the shipped download itself. With the grain, the wear and the hands held still, 12 and then 15 controls measurably changed the picture there and none read dead. Crank Rate and Hair (a rare event) were too close to call every time, and Run Out Time and Tail only act after a press of Run Out, which the gate never sends. What's here was compiled, rendered and
+> **Before you rely on this:** this is **v0.1.1**, and it's still very early days. On macOS,
+> Resolume has only driven v0.1.1 through Arena's REST API: it loads in Arena 7.29, and its
+> six presets are listed, each recalls exactly, and each was drawn there as a still on a test
+> picture, never watched moving. In Resolume Arena 7.27.1 on Windows
+> (software rendering, no GPU, no sound) v0.1.0 loads, registers and renders, with every control as declared, and passed all 9 of the fleet's Arena checks three times, the last on the shipped download itself. With the grain, the wear and the hands held still, 12 and then 15 controls measurably changed the picture there and none read dead. Crank Rate and Hair (a rare event) were too close to call every time, and Run Out Time and Tail only act after a press of Run Out, which the gate never sends. v0.1.1 on Windows: WINDOWS_PENDING. What's here was compiled, rendered and
 > measured offline on an Apple Silicon Mac (an M4 Max, macOS 26.4), by a harness that drives the
 > plugin's own class in a headless GL context, at two rasters (1280×720 and 320×180) and again on
 > Apple's software renderer. Most of its checks feed the plugin a picture that says which frame it
@@ -35,9 +37,10 @@ orthochromatic stock, sepia toned and cranked at sixteen frames a second.*
 > picture to four places. Run Out ends in blank cells with a frame line of the published height (41
 > or 42 rows at 720), crawling up 47.55 rows a pull-down. Ten models broken on purpose and a
 > one-character change to the shipped shader are all caught, and all 19 controls measurably change
-> the picture. The only host it's run in on a Mac is the fleet's own test host, `oxbow`, which loads
-> it as `SW Handleman` (`HM01`, an effect) and renders 120 frames through it, so on a Mac its panel
-> in Resolume and Resolume's clock driving the cranks are untried. How the hands wander, the fog,
+> the picture. Apart from Arena's stills, the only host it's run in on a Mac is the fleet's own test
+> host, `oxbow`, which loads it as `SW Handleman` (`HM01`, an effect) and renders 120 frames through
+> it, so on a Mac its panel in Resolume and Resolume's clock driving the cranks over time are
+> untried; the harness drives the cranks the way Resolume's clock does. How the hands wander, the fog,
 > the grain and the tones' colours are numbers I picked to look right, not measurements of a
 > cameraman or a print, and it's only been seen on Resolume's bundled demo clips. Try it on a spare
 > layer before you put it in a show.
@@ -152,7 +155,7 @@ output can't tell from steady light, so the beat goes. Leave **Camera Hand** whe
 cameraman, and he's in the negative. What's left is his breathing, at the turn's two and a half
 times a second and slower: on a flat grey the light steps by about 7% at most from one display frame
 to the next (95 steps in a hundred). Camera Hand to 0 as well and a flat grey doesn't flicker at
-all.
+all. It's in Resolume's preset menu as **Steady Restoration**.
 
 **A rough nickelodeon print.** A worn print on a projector that's had a hard week. **Crank Rate** to
 14 (0.375), **Camera Hand** and **Projector Hand** to 0.8, **Contrast** to 0.75 (gamma 1.8),
@@ -161,20 +164,23 @@ all.
 at the bottom of the screen, wobbling with the weave. Tone to taste: Black & White, or Amber Tint.
 This flickers a good deal harder than the defaults. On a flat grey the light steps by up to 42%
 from one display frame to the next (95 steps in a hundred), against the defaults' 21%, and two
-blades at 180° would be far worse again; see *Photosensitivity*.
+blades at 180° would be far worse again; see *Photosensitivity*. The **Nickelodeon** preset is this
+in Amber Tint, without the Framing.
 
 **A night scene tinted blue.** Silent films often shot their night scenes in daylight and tinted the
 print blue. **Tone** on **Blue Tint**, **Stock** on **Orthochromatic**, **Contrast** up to about 0.6
 (gamma 1.56) and **Vignette** to 0.6, which puts the corners at 76% of the centre. The
 orthochromatic stock prints a blue sky pale, the tint turns pale into moonlight, and the blacks stay
 black. **Amber Tint** did the same job for lamplit interiors. A real print was often toned and tinted
-at once, and this can only do one or the other (see *Known limits*).
+at once, and this can only do one or the other (see *Known limits*). Both are presets: **Blue
+Night** and **Lamplit Amber**.
 
 **Red-blind: orthochromatic faces and skies.** **Stock** on **Orthochromatic** and **Tone** on
 **Black & White**, on anything with skin or sky in it. Red exposes orthochromatic film about 5% as
 much as white does, green a third as much and blue two thirds, so red lips and warm skin print dark
 and a blue sky prints pale. It's why silent-era make-up looks the way it does. **Panchromatic**
-shows what a modern black-and-white conversion would have made of the same picture.
+shows what a modern black-and-white conversion would have made of the same picture. The preset is
+**Red-blind Black and White**.
 
 ![The same frame of two dancing figures three times on black. Left, in colour: orange skin, blue boots and a green and magenta mask. Middle, in panchromatic black and white: the skin light grey and the boots dark. Right, in orthochromatic black and white: the skin dark grey and the boots nearly white](stocks.png)
 
@@ -210,6 +216,56 @@ As a transition, with Handleman on the layer rather than on the clip: press Run 
 while the screen is blank cells, and press it again. The camera keeps exposing whatever the layer's
 showing all the while the projector's showing blank cells, so the new roll comes up on the new
 clip.
+
+---
+
+## Presets in Resolume's preset menu
+
+From v0.1.1, Resolume's own preset menu, the dropdown at the top of the effect's panel, has six
+presets for SW Handleman. Handleman has no Preset control of its own, so all six are Arena-only.
+Five of them are the recipes above:
+
+- **Steady Restoration**: *A steady modern restoration*, exactly. **Crank Rate** 0.75 (twenty
+  frames a second), **Projector Hand** 0, **Weave**, **Scratches** and **Hair** 0, **Dust** 0.05,
+  **Grain** 0.2, **Tone** on **Black & White**, **Vignette** 0.15, and **Camera Hand** left at 0.3,
+  so the picture still breathes: on a flat grey the light steps by about 7% at most from one display
+  frame to the next (95 steps in a hundred).
+- **Nickelodeon**: *A rough nickelodeon print* in **Amber Tint**. **Crank Rate** 0.375 (fourteen
+  frames a second), both hands 0.8, **Contrast** 0.75 (gamma 1.8), **Grain** 0.7, **Weave** 0.8,
+  **Scratches** 0.9, **Dust** 0.8, **Hair** 1, **Vignette** 0.8. It flickers hard: the light steps by
+  up to 42% from one display frame to the next (95 steps in a hundred), twice the defaults' 21%.
+  Read *Photosensitivity* before it goes on a big screen. The recipe also sets **Framing** to 0.45;
+  the preset doesn't, because Framing is a position on the clip, so set it yourself if you want the
+  strip of frame line.
+- **Blue Night**: *A night scene tinted blue*. **Tone** on **Blue Tint**, **Stock** on
+  **Orthochromatic**, **Contrast** 0.6 (gamma 1.56), **Vignette** 0.6, and the crank, the hands, the
+  shutter and the wear at the defaults.
+- **Lamplit Amber**: the same with **Amber Tint**, the tint silent films used for lamplit interiors.
+- **Flicker-Free 60 Hz**: the defaults with **Crank Rate** 0.75 and both hands at 0, on three blades
+  at 315°. Three blades at twenty frames a second cut the light sixty times a second, which a 60 Hz
+  output can't tell from steady light: measured on a flat grey with the wear off, the light doesn't
+  move at all (see *Photosensitivity*). It's only flicker-free on a 60 Hz output. At 50 Hz the
+  shutter beats again; the same trick there is **Crank Rate** 0.5417 (16⅔ frames a second), which
+  isn't a preset. With both hands at 0 the motion doesn't rush or drag and every frame stays up as
+  long as the next, so this is the old print without the hand-cranking. The grain, the wear and the
+  sepia print stay at the defaults, so the grain, dust and scratches still change at every
+  pull-down.
+- **Red-blind Black and White**: *Red-blind*, the recipe. **Stock** on **Orthochromatic**, **Tone**
+  on **Black & White**, the rest at the defaults: red lips and warm skin print dark, a blue sky pale.
+
+Every preset sets **Blades** to 3, and a control a preset doesn't name goes back to its default, so
+picking Blue Night after Nickelodeon puts the hands and the wear back where they started.
+`presets/arena.json`, in the source, has the exact names and values.
+
+There's nothing to install. The first time Arena or Avenue loads Handleman, it writes them into
+`Documents/Resolume Arena/Presets/Video Effects/SW Handleman/` (Avenue's own folders in Avenue)
+before Resolume reads that folder, so they're there on the first launch. Loaded anywhere but
+Resolume, it writes nothing. They leave **Framing** (a position on the clip), **Run Out Time** and
+**Tail** (how you end the set), **Mix** and Arena's own Opacity alone, and **Run Out**, a button, is
+never stored, so picking a preset never runs the reel out. Handleman only replaces a preset it
+wrote and you haven't changed: edit one and yours stays, delete one and it stays gone. Delete the
+whole `SW Handleman` folder to get them all back, or set the environment variable
+`STOATWORKS_ARENA_PRESETS=off` to stop it writing anything.
 
 ---
 
@@ -410,7 +466,8 @@ What helps:
 - **Camera Hand at 0** stops the breathing, and **Projector Hand at 0** makes the beat regular. With
   both at 0, the light steps by under a tenth from frame to frame.
 - **Crank Rate 20 (0.75 on the slider) with three blades** cuts the light sixty times a second,
-  which a 60 Hz output can't see: with both hands at 0 the measured light doesn't move at all. For a
+  which a 60 Hz output can't see: with both hands at 0 the measured light doesn't move at all
+  (that's the **Flicker-Free 60 Hz** preset, with the default grain and wear left on). For a
   50 Hz output the same trick is 16⅔ frames a second (0.5417 on the slider), which measured flat as
   well. That takes the hands out of it, but the stocks, the tones, the wear and Run Out all still
   work.
@@ -420,6 +477,10 @@ What helps:
   average from one display frame to the next.
 - **Blank cells and the bare lamp are a white screen with the same flicker on it**, which on a
   bright LED wall is a lot of light.
+- **Of the presets in Resolume's menu**, Flicker-Free 60 Hz is the gentlest on a 60 Hz output and
+  Nickelodeon by far the hardest (up to 42% from one display frame to the next). Steady
+  Restoration steps by about 7%. Blue Night, Lamplit Amber and Red-blind Black and White keep the
+  default crank, hands and shutter, so they flicker about as the defaults do.
 
 The beat is between the lamp and your output, so an output at another frame rate beats differently,
 and none of this was measured inside Resolume. Check before it goes to a broadcast feed or a big
@@ -436,6 +497,18 @@ no time. For the first few frames after it loads, while it works out whether the
 seconds or milliseconds, the plugin runs on a steady clock of its own. The cranks count in film
 frames, in double precision on the CPU, because Resolume's clock outgrows a float; the shader only
 ever sees weights, offsets and which picture to use.
+
+From v0.1.1 the switch from its own clock to the host's moves both cranks on by exactly one of the
+host's frames. Before, on Resolume's millisecond clock, the frame where it switched stepped across
+the two clocks, and the quarter-second limit turned that into about a quarter of a second of film
+(four frames at sixteen frames a second) smeared through the gate in one display frame, a moment
+after you added the effect.
+
+Resolume draws each moment more than once, for its preview, its output and its thumbnails, at the
+same time. From v0.1.1 only the first draw of a moment moves anything: a repeat doesn't turn either
+crank, pull a frame down or expose one, it shows the same picture again, so the preview, the output
+and a thumbnail agree. Before, while the plugin was still on its own clock, each repeat turned both
+cranks a little.
 
 **Crank Rate** changes carry on from where both cranks are, so nothing jumps. A hand's control is
 followed at a limited rate, so the crank still turns forwards when you throw it from 0 to 1. Push
@@ -482,21 +555,39 @@ and a resize changes nothing about it.
 ## Performance
 
 Measured by the offline harness (`hmtest --bench`) on an Apple M4 Max at the defaults, best of
-three, `glFinish` both sides, on a GPU shared with other work:
+three, `glFinish` both sides, on a GPU shared with other work, for v0.1.1:
 
 | | ms/frame | % of a 60 fps frame | state held |
 | --- | --- | --- | --- |
-| 1280×720 | 0.050 | 0.3% | 21 MB |
-| 1920×1080 | 0.066 | 0.4% | 47 MB |
-| 3840×2160 | 0.175 | 1.0% | 190 MB |
+| 1280×720 | 0.120 | 0.7% | 21 MB |
+| 1920×1080 | 0.158 | 0.9% | 47 MB |
+| 3840×2160 | 0.850 | 5.1% | 190 MB |
 
-The state is the loop of film: a stack of 8-bit pictures at the input's size, as deep as the hands
-have needed. That's six at the defaults and twelve with both hands at full, so up to about 400 MB
-at 4K. Nothing was timed inside Resolume, and nothing was timed on Windows.
+Because the GPU is shared, the times move from run to run: the last run of the same build read
+0.074, 0.071 and 0.178 ms, and v0.1.0's read 0.050, 0.066 and 0.175. The state is the loop of film:
+a stack of 8-bit pictures at the input's size, as deep as the hands have needed. That's six at the
+defaults and twelve with both hands at full (380 MB at 4K, measured at twenty-four frames a second),
+and never more than 32, about 1 GB at 4K. Nothing was timed inside Resolume, and nothing was timed on
+Windows.
 
 ---
 
 ## If it looks wrong
+
+**The film lurches a moment after you add the effect.** From v0.1.1 it shouldn't. On Resolume's
+clock, the frame where the plugin switched from its own clock to the host's used to run about a
+quarter of a second of film through the gate at once (see *Time comes from the host*). If you still
+see it, it's a bug worth reporting, with the host and version.
+
+**The preview and the output show different pictures.** From v0.1.1 they shouldn't. Resolume draws
+the same moment again for the preview, the output and a thumbnail, and in the first few frames each
+of those used to turn the cranks. If you still see it, it's a bug worth reporting.
+
+**Resolume stalls for a moment when you add the effect.** From v0.1.1 it shouldn't: creating the
+effect used to start a shell process, about 5 ms on the first instance, and now takes
+microseconds. The first instance inside Arena or Avenue also writes the presets into Resolume's
+preset folder (see *Presets in Resolume's preset menu*), which after the first launch is one small
+file read.
 
 **It sticks on the first picture for a moment after it loads.** The loop of film between the hands
 is threaded with the first picture the plugin sees, so the projector shows that until it reaches the
@@ -567,15 +658,29 @@ Windows  %LOCALAPPDATA%\handleman\logs\handleman.YYYY-MM-DD.log
 ```
 
 It records the build, the GL vendor, renderer and version at load, which shader failed if one did,
-whether the loop of film couldn't be allocated, and what unit the host's clock arrives in.
+whether the loop of film couldn't be allocated, and what unit the host's clock arrives in. From
+v0.1.1 the log is opened when the plugin first sets up its graphics, not when Resolume creates it,
+and on macOS an apostrophe in your home folder's name no longer stops it being written.
+
+Before v0.1.1 there was another way to get nothing at all: a host that left a pixel-upload buffer
+bound stopped the loop of film being allocated, so every frame failed. From v0.1.1 the plugin sets
+its own drawing state while it draws and gives Resolume's back afterwards, so nothing Resolume
+leaves set can break or tint the picture.
 
 ---
 
 ## Known limits
 
-- **Never loaded into Resolume on macOS.** Everything there was compiled, rendered and measured
-  offline against the plugin's own class in a headless GL context, plus a load in `oxbow`. On
-  Windows, see the box at the top.
+- **In Resolume, only driven through Arena's REST API.** On macOS, v0.1.1 loads in Arena 7.29 and
+  its six presets are listed, recalled exactly and drawn as stills on a test picture; nobody has
+  watched it moving in Arena's window, or looked at its panel there. Everything else was compiled,
+  rendered and measured offline against the plugin's own class in a headless GL context, plus a
+  load in `oxbow`, and the v0.1.1 fixes are proven by the harness, not in Resolume. On Windows,
+  see the box at the top; v0.1.1 on Windows: WINDOWS_PENDING.
+- **A quick Run Out can be missed.** Run Out is seen when the plugin draws a frame, so a press and
+  its release that both arrive between two draws (a 1 then a 0 sent quickly over OSC or Resolume's
+  REST API, say) would probably not run the reel out. That hasn't been shown, only read from the
+  code.
 - **The hands are mine.** The published figures are the eight frames a turn and the film's
   apertures and pitch. How the hands wander, the jerk, the slip, the fog's curve and reach, the
   grain and the tones' colours are numbers I picked to look and behave right, not measurements of a
@@ -607,7 +712,7 @@ whether the loop of film couldn't be allocated, and what unit the host's clock a
 - **A 16-bit composition** is quantised to 8 bits in the loop of film.
 - **Checked at 320 × 180 and 1280 × 720** in the harness, and on Apple's software renderer. Only
   timed at 4K.
-- **No presets and no OpenFX version.**
+- **No Preset control**: the six presets are only in Resolume's own menu. **No OpenFX version.**
 - **The browser demo is a port, not the plugin.** At
   [handleman-demo.stoatworks-labs.com](https://handleman-demo.stoatworks-labs.com/) the shaders run
   in WebGL2, and the two hands, the shutter's weights, the weave, the dirt and the run-out are

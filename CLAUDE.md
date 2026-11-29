@@ -39,9 +39,25 @@ tolerance.
 
 ## Verify
 - Everything: `tools/verify.sh` (fresh universal build + glslc + the reserved-word grep +
-  the spectral check + every check at 320x180 AND 1280x720 AND on the software renderer
-  + --pipe + the sweep + the bundle; ~15 min on this Mac, most of it the software
-  renderer's --crank and --exposure)
+  the spectral check + the demo's shaders + --construct + every check at 320x180 AND
+  1280x720 AND, all but --hostclock, on the software renderer + the repeat step + --pipe +
+  the sweep + the bundle and oxbow + the Arena presets; ~15 min on this Mac, most of it the
+  software renderer's --crank and --exposure)
+- Resolume's clock, through the plugin's own vote: `./build/hmtest --hostclock` (8 checks:
+  SetTime in ms from 88,113,550, undeclared, every instant drawn 3 times with the steady
+  clock stated; the vote settles, both cranks and the picture are the declared take's on
+  every frame, the switch included, every repeat is its frame's first draw, three draws =
+  one; a host clock that never moves runs on the steady clock past 8 repeats)
+- The host's GL state handed back: `./build/hmtest --glstate` (3 checks: a dirtied host,
+  pixel-unpack buffer bound, through InitGL, 40 draws with a ring growth and a resize, and
+  DeInitGL; every item as found, every draw succeeds, the picture a clean context's)
+- The constructor: `./build/hmtest --construct` (4 checks, no GL: the process's FIRST
+  constructor and the slowest of 50 under 1 ms, no log folder; InitGL's log through a path
+  with quotes in it). `main()` runs it before anything else constructs a `Handleman`
+- `--repeat N` (any mode) draws every frame N times at one SetTime; `--resolume-clock`
+  sends SetTime in ms from 88,113,550, undeclared, the steady clock stated (2 ms between
+  repeats). verify.sh's repeat step: crank, flicker, hold and runout at `--repeat 3`, and
+  `--pipe --resolume-clock` drawn 3 times = drawn once, byte for byte
 - Each hand moves what it should and nothing else; the loop is bounded: `./build/hmtest --crank`
 - A frame cranked slowly prints lighter, at the print's gamma: `./build/hmtest --exposure`
 - The flicker's spectrum is the shutter's Fourier series: `./build/hmtest --flicker`
@@ -53,16 +69,44 @@ tolerance.
 - Blank cells, the frame line's height and crawl, the three tails, a new roll: `./build/hmtest --runout`
 - The loop of film survives a resize: `./build/hmtest --resize`
 - Alpha 1 at Mix 1, the host's own at Mix 0: `./build/hmtest --alpha`
-- The checks can fail: `./build/hmtest --negative`; one perturbation verbosely:
-  `./build/hmtest --perturb BITS --crank` (bits in `Model.h`)
+- The checks can fail: `./build/hmtest --negative` (10, on both renderers; --hostclock,
+  --glstate and --construct have no Perturb bit, but all three fail on v0.1.0's code); one
+  perturbation verbosely: `./build/hmtest --perturb BITS --crank` (bits in `Model.h`)
 - Every check takes `--size WxH`; CI runs the quick ones at 320x180
 - CI's renderer, on this Mac: `HMTEST_RENDERER=software ./build/hmtest --tone --size 320x180`
-  (Apple's software renderer, not repeatable at the last bit; verify.sh runs every check on it)
+  (Apple's software renderer, not repeatable at the last bit; verify.sh runs every check on
+  it except --hostclock, which is exact there too but takes about 80 s)
 - Each coded frame as the checks read it: `HMTEST_DEBUG=1 ./build/hmtest --exposure 2>&1 | head`
 - No name over 16 characters, none duplicated: `./build/hmtest --names`
 - No dead controls: `python3 tools/sweep.py` (`--size WxH`, `--jobs N`)
 - Render cost and the state held: `./build/hmtest --bench`
 - What a host sees: `~/Projects/resolume/oxbow/build/oxbow probe build-universal/Handleman.bundle`
+- The demo's shaders and constants are still the plugin's: `python3 demo/tools/check_shaders.py`
+  (run it after any edit under `demo/`; it must pass)
+- The Arena presets are current: verify.sh's "Arena presets" step runs the kit's
+  `arena_presets.py build . --check` (kit path overridable with `ARENA_PRESETS_KIT`;
+  skipped loudly without the backend checkout)
+
+## Arena presets
+- SW Handleman (`presets/arena/Video Effects/SW Handleman/`) has six, all Arena-only (there
+  is no Preset control): Steady Restoration, Nickelodeon, Blue Night, Lamplit Amber,
+  Flicker-Free 60 Hz, Red-blind Black and White. Five are the guide's recipes; Nickelodeon
+  steps brightness by up to 42%. Ledger `HM01` (`arena_presets_embed(handleman_core … HM01)`).
+- **`presets/arena.json` is hand-written.** Edit it, then
+  `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build <worktree>`
+  for `presets/arena/**.xml`, compiled in by `cmake/ArenaPresets.cmake`. Commit both: the
+  build only embeds the XML. Choices are by option NAME, looked up in
+  `presets/arena-schema.json`.
+- `keep`: Framing, Run Out Time, Tail, Mix, Opacity. Run Out is an event and is never
+  stored. A control a preset doesn't name goes to its default. The About block is never
+  carried.
+- `presets/arena-schema.json` is `arena_presets.py harvest <worktree>` against a running
+  Arena; redo it when a control changes. `check` and `shots` need Arena restarted on the new
+  build.
+- `source/ArenaPresets.{h,cpp}` and `cmake/ArenaPresets.cmake` are vendored by the kit's
+  `sync.sh`; edit the master. The constructor calls `installBundled`, which writes only
+  inside Arena/Avenue, once per process, and never deletes: keep preset names stable once
+  shipped.
 
 ## Notes
 - **The hands, not the look.** `Model.{h,cpp}` is the two cranks, the shutter, the weave,
@@ -74,6 +118,30 @@ tolerance.
   real seconds; the exposure is the projector's phase over the whole display period; a
   frame on which the host clock did not move reuses the last exposure's length. The shader
   sees weights, offsets and ring layers, never a time.
+- **Repeat draws:** Resolume draws every instant 2+ times at one SetTime. `isRepeatDraw`,
+  before `nowSeconds()`: a step under `kRepeatSeconds` (0.0005 s; raw units read as seconds
+  until the unit is known) moves nothing, not the clock, the vote, a crank, a pull-down or a
+  capture, and the last window is drawn again; up to `kMaxRepeats` (8) in a row, past which
+  the clock has stopped and draws count again.
+- **The frame the unit is settled on restates `lastNow`** on the host's clock
+  (`rawWas × clockScale`); otherwise that frame steps across the steady clock and the
+  host's (days, in Resolume) into the 0.25 s clamp, four crank frames in one display frame.
+- **The harness declares its clock** (`SetClockScaleForTest`), so only `--hostclock` (and
+  `--resolume-clock`) test the vote, the switch and repeats on the steady clock.
+  `--crank` etc. at `--repeat 3` pass on v0.1.0's code too.
+- **`HostGLState` (`GLState.h`)** wraps InitGL, ProcessOpenGL and DeInitGL: the host's
+  state saved on entry and restored on every return (framebuffers, viewport, clear colour,
+  colour mask, blend/depth/cull/scissor, program, VAO, array buffer, 2D and 2D-array
+  bindings on units 0-7, the active unit, the unpack buffer, pixel store), and blend, depth,
+  cull and scissor off, no unpack buffer, for the passes. The Scoped helpers inside still
+  clear to 0; HostGLState puts the host's back after them. **A host's bound pixel-unpack
+  buffer makes `glTexImage3D( …, nullptr )` fail**, so the film ring never allocates and
+  every draw fails. `--glstate` dirties all of it first.
+- **Never call `diag::init` from the constructor's own code** (it writes the build line):
+  InitGL calls it, and the folder is made by mkdir(2), never a shell. But inside
+  Arena/Avenue the first constructor's `installBundled` writes the presets and its logger
+  opens the log, so the constructor is not disk-free in Resolume; `--construct` checks it
+  outside Resolume.
 - **The ring is the loop of film.** An RGBA8 texture array, one layer per exposed picture
   (frames exposed on the same display frame share one). It grows to what the hands need
   and never shrinks while it lives; a resize or a deeper ring COPIES every layer. The
@@ -103,16 +171,23 @@ tolerance.
   shaders for them. MSVC has no `M_PI` (use `model::kPi`), `far`/`near` are macros there,
   and `<cmath>` is included wherever `std::lround` is used.
 - FFGL id is `HM01`, display name `SW Handleman`.
+- Public at https://github.com/stoatworks-labs/handleman, released v0.1.0 (2026-10-16);
+  v0.1.1 next (the Arena presets and the host fixes).
 - The shared checkout is `~/Projects/resolume/handleman` (moved from ~/dev at release, so
   the worktree rule applies: work in a worktree). Use `git -C <literal absolute path>`: the
   worktree guard judges a bare `git`, or a `$VAR` path, by the session's directory.
 
 ## Not done yet
-- **Never loaded into Resolume on macOS.** Everything numeric is measured offline against
-  the real plugin class in a headless CGL context, plus an `oxbow` load. On Windows it was
-  gated in Arena 7.27.1 on win-lab (software rendering): README Status has the result, and
-  the expectation is plugin-bench's `arena/expect/handleman.json`.
-- No OpenFX port, no presets.
+- **In Resolume on macOS, only driven through REST**: v0.1.1 loaded in Arena 7.29, all six
+  presets listed and recalled exactly (`arena_presets.py check`) and drawn as stills
+  (`shots`), never checked moving. Everything numeric is measured offline against the real
+  plugin class in a headless CGL context, plus an `oxbow` load. On Windows v0.1.0 was gated
+  in Arena 7.27.1 on win-lab (software rendering): README Status has the result, and the
+  expectation is plugin-bench's `arena/expect/handleman.json`. v0.1.1 on Windows:
+  WINDOWS_PENDING.
+- No OpenFX port, no Preset control (the six presets are Arena-only).
+- Run Out is edge-detected at draw time: a 1 then a 0 arriving between two draws (REST,
+  OSC) would probably be missed. Not proven, not fixed.
 - `source/StoatworksAbout*.h`, `ATTRIBUTIONS.md`, `.github/FUNDING.yml` and
   `.github/ISSUE_TEMPLATE/` are GENERATED by stoatworks-backend's sync scripts since
   registration (v0.1.0): edit the masters there, never here. `docs/USER-GUIDE.pdf` comes
@@ -147,9 +222,13 @@ step; what is committed is what is served. `demo/vendor/` is the kit from
 ## Diagnostics
 
 `source/Diag.{h,cpp}` — log file only, no crash handler (this runs inside Resolume).
+The log opens in InitGL (inside Resolume the preset installer may open it first, from the
+first constructor, to log its line); the folder is made by mkdir(2).
 
     ~/Library/Logs/handleman/handleman.YYYY-MM-DD.log        (macOS)
     %LOCALAPPDATA%\handleman\logs\handleman.YYYY-MM-DD.log   (Windows)
 
-Frame 60 logs the host clock's raw value and the unit the voting settled on.
+Frame 60 (the 60th non-repeat draw) logs the host clock's raw value and the unit the voting
+settled on. Neither the restatement at the switch nor the repeat guard logs anything;
+`--hostclock` is where to look.
 `HANDLEMAN_LOG_DIR` overrides the folder (it was gate's `FILAMENT_LOG_DIR` until v0.1.0).
