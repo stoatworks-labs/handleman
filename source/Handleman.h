@@ -53,6 +53,19 @@ public:
 	/// voting to infer one.
 	void SetClockScaleForTest( double scale );
 
+	/// Clock test hook for `hmtest --hostclock`: the steady clock the unit
+	/// vote compares the host's against, stated rather than read, so a
+	/// Resolume-like clock (milliseconds, undeclared, each instant drawn
+	/// several times with real time passing between) can be driven exactly.
+	/// Negative, the default and the plugin's only mode, reads the real one.
+	void SetWallForTest( double seconds );
+
+	/// The unit the vote settled on: 0 undecided, 1 seconds, 0.001 ms.
+	double ClockScaleForTest() const;
+
+	/// The film's nominal integral, frames: how far the cranks have run.
+	double FilmForTest() const;
+
 	/// Negative-control hooks, a bitmask of `model::Perturb`. Always 0.
 	void SetPerturbForTest( int bits );
 
@@ -117,8 +130,17 @@ public:
 	};
 
 private:
-	/// The host's clock in seconds, whatever unit it arrived in.
+	/// The host's clock in seconds, whatever unit it arrived in. On the frame
+	/// the unit is settled it restates `lastNow` on the host's clock, so that
+	/// frame steps by the host's own delta rather than across two clocks.
 	double nowSeconds();
+
+	/// The same instant drawn again: the host's time moved by less than
+	/// kRepeatSeconds (and not backwards), at most kMaxRepeats in a row.
+	bool isRepeatDraw();
+
+	/// The steady clock, or the harness's stated one.
+	double wallNow() const;
 
 	/// A frame the camera exposed: which ring layer holds it, and how much
 	/// light it got relative to a frame cranked at the nominal rate.
@@ -168,6 +190,8 @@ private:
 	int millisVotes     = 0;
 	double lastNow      = -1.0;
 	int clockFrames     = 0;
+	int repeatRun       = 0;///< draws in a row at the instant before; past kMaxRepeats the clock has stopped
+	double wallForTest  = -1.0;
 
 	int perturb = 0;
 	int probe   = 0;

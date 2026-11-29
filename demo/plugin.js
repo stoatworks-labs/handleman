@@ -627,6 +627,7 @@ const TAIL_NAMES = ['Rolling', 'Framed', 'Off the End'];
 // source/Handleman.cpp's constants and source/Handleman.h's print seed.
 const HANDLEMAN_CPP = {};
 HANDLEMAN_CPP.kClockVotes = 4;
+HANDLEMAN_CPP.kMaxRepeats = 8;
 HANDLEMAN_CPP.kMaxRing = 32;
 HANDLEMAN_CPP.kStreamHandCamera = 101;
 HANDLEMAN_CPP.kStreamHandProjector = 102;

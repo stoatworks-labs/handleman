@@ -25,16 +25,21 @@
     and version strings go in next to it, because a shader that compiles on one
     machine and not on another is a driver answer, not a source answer.
 
-    **A pass buffer that could not be allocated.** This plugin holds two
-    picture-sized RGBA16F buffers (the last two projector frames) and a third
-    for a moment on a resize, and the failure mode when the driver says no is
-    a black frame with nothing to explain it. What goes in the log is the size
-    asked for: at 4K that is 66 MB a picture.
+    **A film ring that could not be allocated.** This plugin holds the loop
+    of film as an RGBA8 texture array, one picture-sized layer per exposed
+    frame, and a second ring for a moment while it grows or is resized; the
+    failure mode when the driver says no is FF_FAIL with nothing on screen to
+    explain it. What goes in the log is the raster asked for: at 4K a layer
+    is 33 MB.
 */
 namespace handleman::diag
 {
 
-/// Open the log file and record the plugin build, once per process.
+/// Open the log file and record the plugin build, once per process. Called
+/// from InitGL, never from the constructor: Arena 7.29 instantiates a plugin
+/// on one thread while it deinitialises another, and the SDK's prototype is
+/// deleted mid-instantiateGL if a constructor takes milliseconds. Lines
+/// logged before it are dropped.
 void init();
 
 void info( const std::string& message );

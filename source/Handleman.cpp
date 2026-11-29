@@ -1,7 +1,10 @@
 #include "Handleman.h"
 
+#include "ArenaPresets.h"
+
 #include "Controls.h"
 #include "Diag.h"
+#include "GLState.h"
 #include "Model.h"
 #include "Shaders.h"
 #include "Spectral.h"
@@ -33,6 +36,15 @@ namespace
 {
 /// Frames that must agree before the host's clock unit is settled.
 constexpr int kClockVotes = 4;
+/// Closer together than this, in seconds of host time, is the same instant
+/// drawn again rather than a new frame. Resolume draws each instant for its
+/// preview, its output and a thumbnail, with the same SetTime before each
+/// (measured in Arena 7.29 across the fleet). Half a millisecond is 2000 fps,
+/// which no real frame rate reaches.
+constexpr double kRepeatSeconds = 0.0005;
+/// More repeats in a row than any host draws one instant for. Past this the
+/// host's clock has stopped rather than repeated, and every draw counts again.
+constexpr int kMaxRepeats = 8;
 /// The deepest ring: what the cranks at full deviation, a quarter-second
 /// stall and the frame table can need, with room.
 constexpr int kMaxRing = 32;
@@ -58,6 +70,18 @@ constexpr uint32_t kStreamGrain         = 104;
 } // namespace
 
 //---------------------------------------------------------------------------
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// can come before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+void presetLog( const std::string& message )
+{
+	handleman::diag::init();
+	handleman::diag::info( message );
+}
+} // namespace
+
 Handleman::Handleman()
 {
 	SetMinInputs( 1 );
@@ -152,12 +176,29 @@ Handleman::Handleman()
 
 	FFGLLog::LogToHost( "Created Handleman effect" );
 
-	diag::init();
+	//diag::init() is NOT called here; InitGL does it. Arena constructs every
+	//plugin at its startup scan, and Arena 7.29 deinitialises a plugin on one
+	//thread while instantiating the next on another -- the SDK re-reads its
+	//prototype after this constructor returns, so a constructor that takes
+	//milliseconds is the window the prototype is deleted in. Creating the log
+	//folder through a shell (`mkdir -p`) took milliseconds. `hmtest --construct`.
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+	stoatworks::arena_presets::installBundled( &presetLog );
 }
 
 //---------------------------------------------------------------------------
 FFResult Handleman::InitGL( const FFGLViewportStruct* vp )
 {
+	//Compiling and building the quad leave the program, the vertex array and
+	//the array buffer at 0; the host gets its own back. See GLState.h.
+	const HostGLState hostState;
+
+	//The log, once per process. Here rather than in the constructor: see the
+	//note at the end of it.
+	diag::init();
+
 	diag::info( std::string( "GL vendor=" ) + glStringOrUnknown( GL_VENDOR )
 	            + " renderer=" + glStringOrUnknown( GL_RENDERER )
 	            + " version=" + glStringOrUnknown( GL_VERSION ) );
@@ -219,24 +260,26 @@ FFResult Handleman::SetTime( double time )
 	return CFFGLPlugin::SetTime( time );
 }
 
-//The unit voting is readout's, unchanged: the ratio of the host's clock
-//delta to a steady clock's names the unit outright, and nothing plausible
-//sits between 1 and 1000.
+//The unit voting is readout's: the ratio of the host's clock delta to a
+//steady clock's names the unit outright, and nothing plausible sits between
+//1 and 1000.
 double Handleman::nowSeconds()
 {
-	const double wallNow = wallSeconds();
+	const double wall = wallNow();
 	if( wallStart < 0.0 )
-		wallStart = wallNow;
+		wallStart = wall;
 
 	if( !hostTimeSeen || hostTime < 0.0 )
-		return wallNow - wallStart;
+		return wall - wallStart;
 
-	const double raw = hostTime;
+	const double raw        = hostTime;
+	const double rawWas     = lastRawTime;
+	const bool undecidedWas = clockScale == 0.0;
 
 	if( clockScale == 0.0 && lastRawTime >= 0.0 && lastWallTime >= 0.0 )
 	{
 		const double hostDelta = raw - lastRawTime;
-		const double wallDelta = wallNow - lastWallTime;
+		const double wallDelta = wall - lastWallTime;
 
 		//A paused host, a looping clip or a stalled frame tells us nothing.
 		if( hostDelta > 0.0 && wallDelta >= 0.0005 )
@@ -252,12 +295,54 @@ double Handleman::nowSeconds()
 		}
 	}
 	lastRawTime  = raw;
-	lastWallTime = wallNow;
+	lastWallTime = wall;
+
+	//The frame the unit is settled on is the frame this answer changes CLOCK:
+	//up to now it was the steady clock since the first draw, a fraction of a
+	//second, and from now on it is the host's, which in Resolume is days.
+	//ProcessOpenGL takes the difference from the last frame's answer, so left
+	//alone this one frame's step spanned two unrelated clocks -- clamped to
+	//kMaxFrameDelta, a quarter of a second: four frames of both cranks in one
+	//display frame (at 16 fps), a smear of the loop through the gate a moment
+	//after the effect was added. So the last frame's answer is restated on the
+	//host's clock and this frame steps by the host's own delta.
+	//`hmtest --hostclock` is the guard.
+	if( undecidedWas && clockScale != 0.0 && lastNow >= 0.0 && rawWas >= 0.0 )
+		lastNow = rawWas * clockScale;
 
 	//Until the unit is settled, run on the real clock rather than assume one:
 	//wrong in origin but right in rate, where assuming seconds would be a
 	//thousand times fast on Resolume.
-	return clockScale != 0.0 ? raw * clockScale : wallNow - wallStart;
+	return clockScale != 0.0 ? raw * clockScale : wall - wallStart;
+}
+
+bool Handleman::isRepeatDraw()
+{
+	//Measured on the host's own numbers, so it works before the unit is
+	//decided: a step of exactly zero is zero in any unit, and undecided is read
+	//as seconds, which is the stricter test on a milliseconds host. Compared
+	//with the last time nowSeconds() consumed, which a repeat never moves.
+	if( !hostTimeSeen || hostTime < 0.0 || lastRawTime < 0.0 )
+		return false;
+
+	const double unit  = clockScale != 0.0 ? clockScale : 1.0;
+	const double moved = ( hostTime - lastRawTime ) * unit;
+	if( moved >= 0.0 && moved < kRepeatSeconds )
+	{
+		//Counted up to one past the limit and no further, so a clock that has
+		//stopped for good cannot overflow the count.
+		if( repeatRun <= kMaxRepeats )
+			++repeatRun;
+		return repeatRun <= kMaxRepeats;
+	}
+
+	repeatRun = 0;
+	return false;
+}
+
+double Handleman::wallNow() const
+{
+	return wallForTest >= 0.0 ? wallForTest : wallSeconds();
 }
 
 //---------------------------------------------------------------------------
@@ -289,6 +374,10 @@ FFResult Handleman::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 
 	const int width  = static_cast< int >( input.Width );
 	const int height = static_cast< int >( input.Height );
+
+	//Everything below changes the host's GL state, and every way out of this
+	//function puts it back. See GLState.h.
+	const HostGLState hostState;
 
 	//The host's viewport, read before anything of ours changes it.
 	GLint hostViewport[ 4 ] = { 0, 0, 0, 0 };
@@ -326,23 +415,39 @@ FFResult Handleman::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	// in frames and advanced by this frame's real seconds, so a Crank Rate
 	// change carries on from where both cranks are, and nothing absolute
 	// reaches the shader. The first frame is worth a nominal display frame.
+	//
+	// A REPEAT is the instant before drawn again (see isRepeatDraw): nothing
+	// about time moves -- not the clock, not the unit vote, not the last
+	// frame's time -- the cranks do not turn, no pull-down happens, the camera
+	// exposes nothing, and the last display frame's window is drawn again from
+	// the ring as it stands. On the host's clock a repeat moved nothing
+	// anyway; what it protects is the first few frames, while the unit is
+	// undecided and the REAL clock runs the cranks. That clock moves between
+	// a preview draw and an output draw, so each repeat turned both cranks a
+	// little, took the vote's real-time reference into the middle of the
+	// frame, and drew a different window from the draw before it.
 	//---------------------------------------------------------------------
-	const double now = nowSeconds();
-	double dt        = kNominalFrame;
-	if( lastNow >= 0.0 )
-		dt = std::clamp( now - lastNow, 0.0, kMaxFrameDelta );
-	lastNow = now;
-	if( ++clockFrames == 60 )
-		diag::info( "host clock at frame 60: raw=" + std::to_string( hostTime ) + " scale=" + std::to_string( clockScale )
-		            + " seconds=" + std::to_string( now ) );
-	++displayFrames;
+	const bool first  = !running;
+	const bool repeat = !first && isRepeatDraw();
+	double dt         = 0.0;
+	if( !repeat )
+	{
+		const double now = nowSeconds();
+		dt               = kNominalFrame;
+		if( lastNow >= 0.0 )
+			dt = std::clamp( now - lastNow, 0.0, kMaxFrameDelta );
+		lastNow = now;
+		if( ++clockFrames == 60 )
+			diag::info( "host clock at frame 60: raw=" + std::to_string( hostTime ) + " scale=" + std::to_string( clockScale )
+			            + " seconds=" + std::to_string( now ) );
+		++displayFrames;
+	}
 
 	auto projectorPhase = [ & ]() {
 		const double loop = ( perturb & kPerturbNoLoop ) ? 0.0 : camera.Amplitude() + projector.Amplitude();
 		return film - projector.Error() - loop;
 	};
 
-	const bool first = !running;
 	if( first )
 	{
 		camera.Start( seed, kStreamHandCamera, kCameraHand, kCameraPartials, cameraDev );
@@ -351,21 +456,26 @@ FFResult Handleman::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		lastP1 = projectorPhase();
 		reel.Reset();
 	}
-	camera.Advance( dt, fps, cameraDev );
-	projector.Advance( dt, fps, projectorDev );
-	film += fps * dt;
 
+	double p0 = windowP0, p1 = windowP1;
+	if( !repeat )
+	{
+		camera.Advance( dt, fps, cameraDev );
+		projector.Advance( dt, fps, projectorDev );
+		film += fps * dt;
+
+		p1 = std::max( projectorPhase(), lastP1 );
+		p0 = lastP1;
+		if( dt > 0.0 || first )
+			lastSpan = p1 - lastP1;
+		else
+			p0 = p1 - lastSpan;
+		lastP1   = p1;
+		windowP0 = p0;
+		windowP1 = p1;
+	}
+	running                  = true;
 	const double cameraPhase = film - camera.Error();
-	const double p1          = std::max( projectorPhase(), lastP1 );
-	double p0                = lastP1;
-	if( dt > 0.0 || first )
-		lastSpan = p1 - lastP1;
-	else
-		p0 = p1 - lastSpan;
-	lastP1   = p1;
-	running  = true;
-	windowP0 = p0;
-	windowP1 = p1;
 
 	Segment segments[ kMaxSegments ];
 	const int count      = Segments( p0, p1, blades, open, ( perturb & kPerturbInstant ) != 0, segments );
@@ -656,6 +766,8 @@ FFResult Handleman::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 //---------------------------------------------------------------------------
 FFResult Handleman::DeInitGL()
 {
+	const HostGLState hostState;
+
 	captureShader.FreeGLResources();
 	resampleShader.FreeGLResources();
 	outputShader.FreeGLResources();
@@ -722,6 +834,21 @@ FFResult Handleman::SetTextParameter( unsigned int index, const char* value )
 void Handleman::SetClockScaleForTest( double scale )
 {
 	clockScale = scale;
+}
+
+void Handleman::SetWallForTest( double seconds )
+{
+	wallForTest = seconds;
+}
+
+double Handleman::ClockScaleForTest() const
+{
+	return clockScale;
+}
+
+double Handleman::FilmForTest() const
+{
+	return film;
 }
 
 void Handleman::SetPerturbForTest( int bits )

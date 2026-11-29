@@ -1,0 +1,91 @@
+{
+  "SW Handleman": {
+    "kind": "effect",
+    "uid": "HM01",
+    "keep": [
+      "Framing",
+      "Run Out Time",
+      "Tail",
+      "Mix",
+      "Opacity"
+    ],
+    "presets": [
+      {
+        "name": "Steady Restoration",
+        "params": {
+          "Crank Rate": 0.75,
+          "Camera Hand": 0.3,
+          "Projector Hand": 0.0,
+          "Shutter Angle": 1.0,
+          "Stock": "Orthochromatic",
+          "Tone": "Black & White",
+          "Contrast": 0.5,
+          "Grain": 0.2,
+          "Weave": 0.0,
+          "Scratches": 0.0,
+          "Dust": 0.05,
+          "Hair": 0.0,
+          "Vignette": 0.15,
+          "Blades": "3"
+        }
+      },
+      {
+        "name": "Nickelodeon",
+        "params": {
+          "Crank Rate": 0.375,
+          "Camera Hand": 0.8,
+          "Projector Hand": 0.8,
+          "Shutter Angle": 1.0,
+          "Stock": "Orthochromatic",
+          "Tone": "Amber Tint",
+          "Contrast": 0.75,
+          "Grain": 0.7,
+          "Weave": 0.8,
+          "Scratches": 0.9,
+          "Dust": 0.8,
+          "Hair": 1.0,
+          "Vignette": 0.8,
+          "Blades": "3"
+        }
+      },
+      {
+        "name": "Blue Night",
+        "params": {
+          "Stock": "Orthochromatic",
+          "Contrast": 0.6,
+          "Vignette": 0.6,
+          "Tone": "Blue Tint",
+          "Blades": "3"
+        }
+      },
+      {
+        "name": "Lamplit Amber",
+        "params": {
+          "Stock": "Orthochromatic",
+          "Contrast": 0.6,
+          "Vignette": 0.6,
+          "Tone": "Amber Tint",
+          "Blades": "3"
+        }
+      },
+      {
+        "name": "Flicker-Free 60 Hz",
+        "params": {
+          "Crank Rate": 0.75,
+          "Camera Hand": 0.0,
+          "Projector Hand": 0.0,
+          "Shutter Angle": 1.0,
+          "Blades": "3"
+        }
+      },
+      {
+        "name": "Red-blind Black and White",
+        "params": {
+          "Stock": "Orthochromatic",
+          "Tone": "Black & White",
+          "Blades": "3"
+        }
+      }
+    ]
+  }
+}

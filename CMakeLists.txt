@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 
 project(Handleman
-    VERSION 0.1.0
+    VERSION 0.1.1
     LANGUAGES CXX
 )
 
@@ -77,16 +77,26 @@ add_library(handleman_core OBJECT
     source/Controls.cpp
     source/FilmRing.h
     source/FilmRing.cpp
+    source/GLState.h
     source/Shaders.h
     source/Shaders.cpp
     source/Handleman.h
     source/Handleman.cpp
+    source/ArenaPresets.h
+    source/ArenaPresets.cpp
 )
 
 target_include_directories(handleman_core PUBLIC source)
 target_link_libraries(handleman_core PUBLIC ffgl::sdk)
 target_compile_definitions(handleman_core PUBLIC HANDLEMAN_VERSION="${PROJECT_VERSION}")
 set_target_properties(handleman_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Arena-native presets (presets/arena/**.xml, built by arena_presets.py),
+# written into Resolume's preset folder on first load under a ledger keyed by
+# HM01. See source/ArenaPresets.h.
+# Anywhere but Resolume it writes nothing.
+include(cmake/ArenaPresets.cmake)
+arena_presets_embed(handleman_core "${CMAKE_CURRENT_SOURCE_DIR}/presets/arena" HM01)
 
 find_package(Threads REQUIRED)
 target_link_libraries(handleman_core PUBLIC Threads::Threads)

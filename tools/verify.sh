@@ -48,9 +48,24 @@
 #                               the three tails, threading a new roll
 #                   --resize    the loop of film survives a resize
 #                   --alpha     alpha 1 at Mix 1, the host's own at Mix 0
+#                   --hostclock Resolume's clock -- ms, undeclared, every
+#                               instant drawn three times -- gives the
+#                               declared clock's cranks and pictures: no
+#                               leap where the unit is settled, no repeat
+#                               draw that turns a crank
+#                   --glstate   InitGL, every draw and DeInitGL hand a dirty
+#                               host's GL state back as found, and it stays
+#                               out of the picture
 #                   --negative  every one of those FAILS on a perturbed model
 #                 and again on Apple's SOFTWARE renderer (CI's), which is not
-#                 bit-repeatable.
+#                 bit-repeatable (--hostclock only on the GPU: it is exact on
+#                 the software renderer too, but takes 80 s there).
+#   construct     the first constructor in the process takes microseconds and
+#                 opens no log; InitGL opens it, through mkdir(2), in a folder
+#                 with quotes in its path.
+#   repeat        every instant drawn three times at one host time, as
+#                 Resolume does: the physics hold, and --pipe on Resolume's
+#                 clock is the once-drawn run byte for byte.
 #   pipe          the fleet's frame contract, plus what a closed stdout (exit
 #                 1, not SIGPIPE's 141), an unknown cue, a stepped option, an
 #                 event and a ramped slider do. (Handleman has no boolean.)
@@ -174,9 +189,17 @@ else
 	printf '   skipped: no demo/\n'
 fi
 
+step "construct"
+if out=$("$HMTEST" --construct 2>&1); then
+	pass "hmtest --construct: $( printf '%s\n' "$out" | grep -E '^ +ok' | head -1 | sed 's/^ *ok *//' )"
+else
+	fail "hmtest --construct"
+	printf '%s\n' "$out" | sed 's/^/      /'
+fi
+
 for size in 320x180 1280x720; do
 	step "physics at $size"
-	for check in crank exposure flicker tone hold scratch weave runout resize alpha negative; do
+	for check in crank exposure flicker tone hold scratch weave runout resize alpha hostclock glstate negative; do
 		if out=$("$HMTEST" --$check --size $size 2>&1); then
 			pass "hmtest --$check: $( printf '%s\n' "$out" | grep -v '^$' | tail -1 )"
 		else
@@ -191,7 +214,7 @@ done
 # resize check failed CI by one ulp), so a check that asserts exactness on this
 # Mac's GPU is found here before CI finds it.
 step "physics at 320x180 on the software renderer (CI's)"
-for check in crank exposure flicker tone hold scratch weave runout resize alpha negative; do
+for check in crank exposure flicker tone hold scratch weave runout resize alpha glstate negative; do
 	if out=$(HMTEST_RENDERER=software "$HMTEST" --$check --size 320x180 2>&1); then
 		pass "hmtest --$check (software): $( printf '%s\n' "$out" | grep -v '^$' | tail -1 )"
 	else
@@ -199,6 +222,42 @@ for check in crank exposure flicker tone hold scratch weave runout resize alpha 
 		printf '%s\n' "$out" | sed 's/^/      /'
 	fi
 done
+
+# Resolume draws each instant two or more times (preview, output, thumbnails)
+# with SetTime repeating the same time. The physics must not notice, and on
+# Resolume's own clock (milliseconds, undeclared, the steady clock moving 2 ms
+# between draws) a run drawn three times must be the run drawn once, byte for
+# byte: a repeat that turned a crank, pulled a frame down or exposed one would
+# show here.
+step "repeat (every instant drawn 3 times)"
+for check in crank flicker hold runout; do
+	if out=$("$HMTEST" --$check --size 320x180 --repeat 3 2>&1); then
+		pass "hmtest --$check --repeat 3: $( printf '%s\n' "$out" | grep -v '^$' | tail -1 )"
+	else
+		fail "hmtest --$check --size 320x180 --repeat 3"
+		printf '%s\n' "$out" | sed 's/^/      /'
+	fi
+done
+RW=64; RH=36
+rraw=$( mktemp ); rone=$( mktemp ); rthree=$( mktemp )
+python3 -c "
+import sys
+w, h = $RW, $RH
+out = bytearray()
+for f in range(48):
+    for y in range(h):
+        for x in range(w):
+            v = (x * 4 + f * 9 + (40 if y < h // 2 else 0)) % 256
+            out += bytes([v, (v * 3) % 256, 255 - v, 255])
+sys.stdout.buffer.write(out)" > "$rraw"
+"$HMTEST" --pipe --size ${RW}x${RH} --resolume-clock < "$rraw" > "$rone" 2>/dev/null
+"$HMTEST" --pipe --size ${RW}x${RH} --resolume-clock --repeat 3 < "$rraw" > "$rthree" 2>/dev/null
+if [ -s "$rone" ] && cmp -s "$rone" "$rthree"; then
+	pass "--pipe on Resolume's clock: 48 frames drawn 3 times each = drawn once, byte for byte"
+else
+	fail "--pipe on Resolume's clock: drawn 3 times differs from drawn once ($( cmp "$rone" "$rthree" 2>&1 | head -1 ))"
+fi
+rm -f "$rraw" "$rone" "$rthree"
 
 step "names"
 if out=$("$HMTEST" --names 2>&1); then
@@ -393,6 +452,22 @@ if [ "$(uname)" = "Darwin" ] && [ -d "$BUNDLE" ]; then
 	else
 		printf '   skipped: oxbow not built at %s\n' "$OXBOW"
 	fi
+fi
+
+# ---------------------------------------------------------------------------
+# Arena presets: the XML compiled into the plugin (presets/arena/**.xml) must be
+# what presets/arena.json says, built by the fleet kit in
+# stoatworks-backend/resolume-presets. The kit lives outside this repo, so a
+# machine without the backend checkout skips the check.
+# ---------------------------------------------------------------------------
+step "Arena presets"
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	pass "presets/arena/**.xml agrees with presets/arena.json"
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
 fi
 
 printf '\n'
