@@ -23,7 +23,7 @@ orthochromatic stock, sepia toned and cranked at sixteen frames a second.*
 > Resolume has only driven v0.1.1 through Arena's REST API: it loads in Arena 7.29, and its
 > six presets are listed, each recalls exactly, and each was drawn there as a still on a test
 > picture, never watched moving. In Resolume Arena 7.27.1 on Windows
-> (software rendering, no GPU, no sound) v0.1.0 loads, registers and renders, with every control as declared, and passed all 9 of the fleet's Arena checks three times, the last on the shipped download itself. With the grain, the wear and the hands held still, 12 and then 15 controls measurably changed the picture there and none read dead. Crank Rate and Hair (a rare event) were too close to call every time, and Run Out Time and Tail only act after a press of Run Out, which the gate never sends. v0.1.1 on Windows: WINDOWS_PENDING. What's here was compiled, rendered and
+> (software rendering, no GPU, no sound) v0.1.0 loads, registers and renders, with every control as declared, and passed all 9 of the fleet's Arena checks three times, the last on the shipped download itself. With the grain, the wear and the hands held still, 12 and then 15 controls measurably changed the picture there and none read dead. Crank Rate and Hair (a rare event) were too close to call every time, and Run Out Time and Tail only act after a press of Run Out, which the gate never sends. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped). What's here was compiled, rendered and
 > measured offline on an Apple Silicon Mac (an M4 Max, macOS 26.4), by a harness that drives the
 > plugin's own class in a headless GL context, at two rasters (1280×720 and 320×180) and again on
 > Apple's software renderer. Most of its checks feed the plugin a picture that says which frame it
@@ -676,7 +676,7 @@ leaves set can break or tint the picture.
   watched it moving in Arena's window, or looked at its panel there. Everything else was compiled,
   rendered and measured offline against the plugin's own class in a headless GL context, plus a
   load in `oxbow`, and the v0.1.1 fixes are proven by the harness, not in Resolume. On Windows,
-  see the box at the top; v0.1.1 on Windows: WINDOWS_PENDING.
+  see the box at the top; v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped).
 - **A quick Run Out can be missed.** Run Out is seen when the plugin draws a frame, so a press and
   its release that both arrive between two draws (a 1 then a 0 sent quickly over OSC or Resolume's
   REST API, say) would probably not run the reel out. That hasn't been shown, only read from the

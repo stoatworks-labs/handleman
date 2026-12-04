@@ -16,7 +16,7 @@ Public at github.com/stoatworks-labs/handleman, released at **v0.1.0** on 2026-1
 shared checkout is `~/Projects/resolume/handleman` (it was `~/dev/handleman` until the
 release). **v0.1.1** adds six Arena-native presets (*Arena-native presets*, below) and the
 fixes under "Resolume's habits, found for v0.1.1" in the traps. On macOS Resolume has only
-driven it through its REST API (the presets); v0.1.1 on Windows: WINDOWS_PENDING.
+driven it through its REST API (the presets); v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped).
 
 Built 2026-10-16 in one session at Allan's request — "a hand cranked film
 camera/projector … simple options for sepia/black and white images … a slightly unsteady
@@ -572,7 +572,7 @@ fresh universal build.
 - ☠️ **In Resolume on macOS, only driven through REST.** v0.1.1's presets were checked in
   Arena 7.29 (above); the repeat guard, the switch, `HostGLState` and the quiet constructor
   are proven by the harness against what Arena does, not watched in Arena. Nobody has seen
-  its panel in Arena on a Mac or watched it move there. v0.1.1 on Windows: WINDOWS_PENDING.
+  its panel in Arena on a Mac or watched it move there. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped).
   v0.1.0 on Windows: built by MSVC 19.44 on win-lab
   with no warnings, and gated in Arena 7.27.1 (Mesa llvmpipe) twice, 9 of 9 checks both times.
   At the defaults 8 controls read live and 9 inconclusive (the projection moves by itself on

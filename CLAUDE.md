@@ -184,7 +184,7 @@ tolerance.
   plugin class in a headless CGL context, plus an `oxbow` load. On Windows v0.1.0 was gated
   in Arena 7.27.1 on win-lab (software rendering): README Status has the result, and the
   expectation is plugin-bench's `arena/expect/handleman.json`. v0.1.1 on Windows:
-  WINDOWS_PENDING.
+  Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped).
 - No OpenFX port, no Preset control (the six presets are Arena-only).
 - Run Out is edge-detected at draw time: a 1 then a 0 arriving between two draws (REST,
   OSC) would probably be missed. Not proven, not fixed.

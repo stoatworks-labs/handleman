@@ -14,7 +14,7 @@
 > v0.1.1 loads in Arena 7.29, and its six presets are listed, recalled exactly and drawn
 > there as stills on a test picture, never watched moving. On Windows v0.1.0 loads and
 > renders in Resolume Arena and passed the fleet's Arena checks; v0.1.1 on Windows:
-> WINDOWS_PENDING. The full rundown is under [Status](#status).
+> Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped). The full rundown is under [Status](#status).
 
 A hand-cranked camera and projector, for your clip. Sepia or black and white, a frame rate
 that won't sit still, the usual wear and tear on the print, and a button that runs the reel
@@ -312,7 +312,7 @@ measured at twenty-four frames a second). It never holds more than 32, about 1 G
 
 ### In Resolume Arena, on Windows (v0.1.0)
 
-v0.1.1 on Windows: WINDOWS_PENDING.
+v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 6 presets exactly; the gate passed 9 checks and failed none (1 skipped).
 
 In **Resolume Arena 7.27.1 on Windows** (win-lab: Mesa llvmpipe, software rendering, no GPU,
 no sound device) the x64 build loads, registers as `SW Handleman` (`HM01`, an effect) and
