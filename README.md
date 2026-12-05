@@ -32,15 +32,15 @@ up: orthochromatic stock, sepia toned, cranked at sixteen frames a second.</sub>
 
 ## Download
 
-**[v0.1.0](https://github.com/stoatworks-labs/handleman/releases/tag/v0.1.0)** — prebuilt for macOS and Windows. Pick your platform:
+**[v0.1.1](https://github.com/stoatworks-labs/handleman/releases/tag/v0.1.1)** — prebuilt for macOS and Windows. Pick your platform:
 
 <details>
 <summary><b>macOS</b> — Universal (Apple Silicon + Intel)</summary>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| Universal (Apple Silicon + Intel) · .dmg disk image | [`handleman-0.1.0-macos-universal.dmg`](https://github.com/stoatworks-labs/handleman/releases/download/v0.1.0/handleman-0.1.0-macos-universal.dmg) | 245 KB |
-| Universal (Apple Silicon + Intel) · .zip archive | [`handleman-macos-universal.zip`](https://github.com/stoatworks-labs/handleman/releases/latest/download/handleman-macos-universal.zip) | 204 KB |
+| Universal (Apple Silicon + Intel) · .dmg disk image | [`handleman-0.1.1-macos-universal.dmg`](https://github.com/stoatworks-labs/handleman/releases/download/v0.1.1/handleman-0.1.1-macos-universal.dmg) | 295 KB |
+| Universal (Apple Silicon + Intel) · .zip archive | [`handleman-macos-universal.zip`](https://github.com/stoatworks-labs/handleman/releases/latest/download/handleman-macos-universal.zip) | 246 KB |
 
 </details>
 
@@ -49,8 +49,8 @@ up: orthochromatic stock, sepia toned, cranked at sixteen frames a second.</sub>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| x64 · .exe installer | [`handleman-0.1.0-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/handleman/releases/download/v0.1.0/handleman-0.1.0-windows-x86_64-setup.exe) | 231 KB |
-| x64 · .zip archive | [`handleman-windows-x86_64.zip`](https://github.com/stoatworks-labs/handleman/releases/latest/download/handleman-windows-x86_64.zip) | 123 KB |
+| x64 · .exe installer | [`handleman-0.1.1-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/handleman/releases/download/v0.1.1/handleman-0.1.1-windows-x86_64-setup.exe) | 277 KB |
+| x64 · .zip archive | [`handleman-windows-x86_64.zip`](https://github.com/stoatworks-labs/handleman/releases/latest/download/handleman-windows-x86_64.zip) | 150 KB |
 
 </details>
 
